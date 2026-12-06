@@ -20,11 +20,23 @@ import (
 // hermeticGit keeps the developer's and the machine's git configuration out
 // of the outcome: no credential helper, no insteadOf rewrite, no prompt on the
 // terminal the tests happen to run in.
+//
+// GIT_TERMINAL_PROMPT is not enough. When git needs a credential it asks an
+// askpass helper first and only falls back to the terminal, and it reaches
+// that helper through GIT_ASKPASS or, when that is unset, SSH_ASKPASS. A
+// harness that exports SSH_ASKPASS for its own use therefore turns a test
+// fixture into a GUI dialog: the credential-echo test clones a URL whose
+// username is a made-up string, and the helper pops up asking for the password
+// belonging to it, on the machine running the suite. Pointing both variables at
+// os.DevNull keeps git's last prompt off the desktop; a clone that needs a
+// credential it cannot read fails, which is exactly what those tests want.
 func hermeticGit(t *testing.T) {
 	t.Helper()
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_TERMINAL_PROMPT", "0")
+	t.Setenv("GIT_ASKPASS", os.DevNull)
+	t.Setenv("SSH_ASKPASS", os.DevNull)
 }
 
 // upstream is a throwaway skills repository standing in for the org's remote.
