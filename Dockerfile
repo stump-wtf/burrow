@@ -34,8 +34,14 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
 # cached layer was first made. The cairn Dockerfile carries the incident that
 # taught this.
 FROM alpine:3.24 AS runtime
-RUN apk upgrade --no-cache && apk add --no-cache ca-certificates git wget \
-    && addgroup -S -g 101 burrow && adduser -S -u 100 -G burrow burrow
+# burrow's pinned pair is created before any package work. An upgraded busybox
+# now registers its klogd group at gid 101, so adding burrow after `apk upgrade`
+# died with "addgroup: gid '101' in use" and took the whole image build with it
+# (every pull request's image job, and the ship build that deploys). Reserving
+# the gid first keeps the pair the volume is chowned to; the package's own group
+# takes whatever busybox allocates next.
+RUN addgroup -S -g 101 burrow && adduser -S -u 100 -G burrow burrow \
+    && apk upgrade --no-cache && apk add --no-cache ca-certificates git wget
 COPY --from=build /out/burrow /usr/local/bin/burrow
 # UID/GID 100/101, pinned above rather than left to busybox allocation
 # order: the deployment creates /volumes/burrow owned by exactly this
