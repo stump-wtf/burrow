@@ -89,6 +89,10 @@ func (s *Server) Routes() http.Handler {
 	// cannot be written to from another site either.
 	dashboard := http.NewServeMux()
 	dashboard.HandleFunc("GET /dashboard", s.requireMemberPage(s.handleDashboardHome))
+	// The trailing-slash form is the same home page, not a path burrow lacks:
+	// without the {$} anchor it falls to the catch-all below and tells a member
+	// who typed the dashboard's own address that the page is not built.
+	dashboard.HandleFunc("GET /dashboard/{$}", s.requireMemberPage(s.handleDashboardHome))
 	dashboard.HandleFunc("GET /dashboard/model-connections", s.requireMemberPage(s.handleDashboardConnections))
 	dashboard.HandleFunc("GET /dashboard/gateway-providers", s.requireMemberPage(s.handleDashboardConnections))
 	dashboard.HandleFunc("GET /dashboard/library", s.requireMemberPage(s.handleDashboardLibrary))

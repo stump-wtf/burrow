@@ -185,6 +185,22 @@ func TestDashboardNoticeNamesTheStageThatIsMissing(t *testing.T) {
 	}
 }
 
+// TestDashboardTrailingSlashIsHome: "/dashboard/" is the dashboard's own
+// address, so it must answer the home page, not the catch-all notice that says
+// the page is not built.
+func TestDashboardTrailingSlashIsHome(t *testing.T) {
+	e := newDashboardEnv(t)
+
+	resp, body := dashboardGet(t, e, "/dashboard/", e.token)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+	mustContain(t, body, "on burrow")
+	if strings.Contains(body, "Not in burrow yet") {
+		t.Errorf("/dashboard/ answered the not-built notice:\n%s", body)
+	}
+}
+
 // TestDashboardNeedsASession is the fail-closed half: a browser with no
 // session is sent to sign-in rather than handed a page of org content.
 func TestDashboardNeedsASession(t *testing.T) {
