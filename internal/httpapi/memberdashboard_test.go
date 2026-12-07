@@ -201,6 +201,33 @@ func TestDashboardTrailingSlashIsHome(t *testing.T) {
 	}
 }
 
+// TestDashboardCrossSiteNavigationRendersButSignOutDoesNot covers how the pages
+// are actually reached and the one write they carry. The desktop app opens
+// these links in a browser, which arrives cross-site (or with no initiator), so
+// a GET must render; a sign-out POST forged from another site must be refused
+// and leave the session alive.
+func TestDashboardCrossSiteNavigationRendersButSignOutDoesNot(t *testing.T) {
+	e := newDashboardEnv(t)
+
+	for _, site := range []string{"cross-site", "none"} {
+		resp, body := e.consoleDo(t, http.MethodGet, "/dashboard/model-connections", nil, e.token,
+			map[string]string{"Sec-Fetch-Site": site})
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("Sec-Fetch-Site %s: a navigation must render, got %d", site, resp.StatusCode)
+		}
+		mustContain(t, body, "Household Gateway")
+	}
+
+	resp, _ := e.consoleDo(t, http.MethodPost, "/dashboard/sign-out", nil, e.token,
+		map[string]string{"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"})
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("a cross-site sign-out must be refused with 403, got %d", resp.StatusCode)
+	}
+	if _, err := e.st.LookupSession(context.Background(), e.token); err != nil {
+		t.Fatalf("a refused cross-site sign-out still ended the session: %v", err)
+	}
+}
+
 // TestDashboardNeedsASession is the fail-closed half: a browser with no
 // session is sent to sign-in rather than handed a page of org content.
 func TestDashboardNeedsASession(t *testing.T) {
