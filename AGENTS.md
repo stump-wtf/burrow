@@ -39,7 +39,7 @@ These rules bind every session, human or agent:
 |---|---|
 | `cmd/burrow` | entrypoint: config, store, OIDC, HTTP server |
 | `internal/config` | every `BURROW_*` env var, in one place, with validation |
-| `internal/httpapi` | the whole wire surface: OIDC web flow, `/api/den/v1/*` control-plane JSON, `/mcp/agent` |
+| `internal/httpapi` | the whole wire surface: OIDC web flow, `/api/den/v1/*` control-plane JSON, `/mcp/agent`, the `/admin` console, the `/dashboard` member pages |
 | `internal/oidc` | OIDC RP against Pocket ID (public client + PKCE by default) |
 | `internal/store` | persistence and the schema; single-use grant tokens live here |
 | `internal/skills` | the Library: `<name>/SKILL.md` from a directory or a git checkout, with a cache |

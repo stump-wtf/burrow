@@ -66,6 +66,28 @@ effect on the next request. Membership itself stays in the identity provider —
 burrow stores a group's skill list, never a member list — so adding someone to
 a pack is adding them to the group where they already belong.
 
+## The member dashboard
+
+The desktop app opens a browser for its `"My Model Connections"` and
+`"Open in Den"` actions, so burrow serves `/dashboard/*` itself rather than
+404ing on a link it cannot change:
+
+| Path | What it shows |
+|---|---|
+| `/dashboard` | who this browser is signed in as, and what the org holds |
+| `/dashboard/model-connections`, `/dashboard/gateway-providers` | the provider rows **your** groups unlock, each with its gateway and models |
+| `/dashboard/library` | the Library skills your groups unlock |
+| anything else under `/dashboard/` | a page naming the stage burrow has not built yet |
+
+Each page needs the same browser session `/admin` uses, and shows exactly what
+the desktop app was handed: the pages go through the runtime's visibility code
+rather than reading the store, so a row you cannot see there is not in your app
+either.
+
+`desktop-config` keeps `dashboardEnabled: false`. That flag gates the app's own
+in-app Dashboard pane, which speaks the Stage D API routes burrow does not
+serve. The links above are ordinary browser navigations and ignore the flag.
+
 ## Pointing the OpenWork desktop app at burrow
 
 Create `~/.config/openwork/desktop-bootstrap.json` on the machine running the

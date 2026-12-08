@@ -82,6 +82,28 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("/admin", guarded)
 	mux.Handle("/admin/", guarded)
 
+	// The member dashboard: the /dashboard/* pages the desktop client links to
+	// from its settings ("My Model Connections", the AI Providers "Open in Den"
+	// button, the Library's "Open in Den"). GET-only apart from sign-out, and
+	// mounted through the same cross-origin check as the console, so a page
+	// cannot be written to from another site either.
+	dashboard := http.NewServeMux()
+	dashboard.HandleFunc("GET /dashboard", s.requireMemberPage(s.handleDashboardHome))
+	// The trailing-slash form is the same home page, not a path burrow lacks:
+	// without the {$} anchor it falls to the catch-all below and tells a member
+	// who typed the dashboard's own address that the page is not built.
+	dashboard.HandleFunc("GET /dashboard/{$}", s.requireMemberPage(s.handleDashboardHome))
+	dashboard.HandleFunc("GET /dashboard/model-connections", s.requireMemberPage(s.handleDashboardConnections))
+	dashboard.HandleFunc("GET /dashboard/gateway-providers", s.requireMemberPage(s.handleDashboardConnections))
+	dashboard.HandleFunc("GET /dashboard/library", s.requireMemberPage(s.handleDashboardLibrary))
+	// Anything else under /dashboard is a client link to a stage burrow has not
+	// built: it answers a notice page, never a 404.
+	dashboard.HandleFunc("GET /dashboard/", s.requireMemberPage(s.handleDashboardNotice))
+	dashboard.HandleFunc("POST /dashboard/sign-out", s.handleDashboardSignOut)
+	guardedPages := s.sameOriginConsole(dashboard)
+	mux.Handle("/dashboard", guardedPages)
+	mux.Handle("/dashboard/", guardedPages)
+
 	api := http.NewServeMux()
 	api.HandleFunc("POST /v1/auth/desktop-handoff", s.requireSession(s.handleMintHandoff))
 	api.HandleFunc("POST /v1/auth/desktop-handoff/exchange", s.handleExchange)
